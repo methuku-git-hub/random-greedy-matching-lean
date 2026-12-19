@@ -14,11 +14,35 @@ $$
 
 This confirms a conjecture of Alon, Kim and Spencer without the polylogarithmic factor. For $k=3$, it gives a matching covering all but $O(n/\sqrt D)$ vertices. We also prove the same order of upper bound with high probability as $D\to\infty$, and extend both bounds to regular hypergraphs of higher codegree, allowing parallel edges.
 
-## Formalised result
+## The main theorem
 
-The theorem `Greedy.mean` proves the expectation bound above for every $k\ge 3$ and every integer $D\ge 1$. It makes no asymptotic assumption on $n$ or $D$. The formalisation covers the unweighted linear case. The separate high-probability estimate and weighted extension are outside its scope.
+The vertices left uncovered when the algorithm stops form the *leave*.
 
-The algorithm starts with a finite vertex set and a finite family of edges. At each step it chooses an available edge uniformly, removes its vertices and discards every edge meeting it. The exact first-step average defines the expected leave. This is the algorithm in the introduction of the paper.
+**Theorem 1.2.** For every integer $k\ge3$, there exists a constant $K_k$ such that for every $D$-regular linear $k$-uniform hypergraph $H$ on $n$ vertices with $D\ge1$, the random greedy matching algorithm on $H$ gives
+
+$$
+\mathbb E U\le K_k nD^{-1/(k-1)},
+$$
+
+where $U$ is the size of the leave.
+
+### Exact Lean statement
+
+In the namespace `Greedy`, [Theorem 1.2](Solution.lean#L11-L19) reads
+
+```lean
+theorem mean (k : ℕ) (hk : 3 ≤ k) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] (S : Finset α) (H : Family α)
+      (D : ℕ), 1 ≤ D → UniformOn k S H → Linear H → (∀ i ∈ S, degree H i = D) →
+      expectedLeave S H ≤ K * S.card * (D:ℝ)^(-1/((k:ℝ)-1)) := by
+  rcases hk.eq_or_lt with he|h
+  · subst k
+    rw [show ((↑(3:ℕ):ℝ)-1) = 2 by norm_num]
+    exact Triple.three_bound
+  exact large_bound h
+```
+
+Here `S` is the vertex set, `S.card` is $n$ and [`expectedLeave S H`](Challenge.lean#L36-L45) is $\mathbb E U$. At each step the algorithm chooses an available edge uniformly at random, removes its vertices and discards all edges meeting it. The formalisation covers the expectation bound in the unweighted linear case. The high-probability estimate and the weighted extension are outside its scope.
 
 ## Proof guide
 
