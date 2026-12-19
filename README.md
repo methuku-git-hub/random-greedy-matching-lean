@@ -6,17 +6,13 @@ This repository proves **Theorem 1.2** of the manuscript in Lean 4. See the [sta
 
 ## Paper abstract
 
-Let $k\ge 3$ be fixed and let $H$ be a $D$-regular linear $k$-uniform hypergraph on $n$ vertices, where $D\ge 1$. The random greedy matching algorithm considers the edges of $H$ in a uniformly random order and selects each edge that is disjoint from all previously selected edges. Let $U$ be the number of vertices left uncovered. We show that
+Let $k\ge 3$ be fixed and let $H$ be a $D$-regular linear $k$-uniform hypergraph on $n$ vertices, where $D\ge 1$. Choose a uniformly random ordering of the edges of $H$. Starting with the empty matching, scan the edges one by one in this order, adding each edge to the matching if and only if it is disjoint from all edges already in the matching.
 
-$$
-\mathbb E U\le K_k nD^{-1/(k-1)}
-$$
+We prove that the expected number of vertices left uncovered by this matching is $O(nD^{-1/(k-1)})$. This proves a conjecture of Alon, Kim and Spencer (1997) in a stronger form, removing the polylogarithmic factor from their conjectured bound.
 
-for a constant $K_k$ depending only on $k$. This proves a conjecture of Alon, Kim and Spencer (1997) in a stronger form, removing the polylogarithmic factor $(\log n)^{O(1)}$ from their conjectured bound.
+We also show that, with high probability as $D\to\infty$, the matching covers all but $O(nD^{-1/(k-1)})$ vertices. This establishes the upper bound in a conjecture of Grable (1997). A result of Keevash (2026) shows that these estimates are sharp up to constant factors for every $k\ge 3$.
 
-We also show that $U\le K_k nD^{-1/(k-1)}$ with high probability as $D\to\infty$. This establishes the upper bound in a conjecture of Grable (1997). A result of Keevash (2026) shows that these estimates are sharp up to constant factors for each $k\ge 3$.
-
-More generally, let $H$ be a $D_0$-regular $k$-uniform hypergraph on $n$ vertices. We allow repeated edges and count each copy separately. Let $\Lambda>0$ be the maximum number of edges containing a pair of distinct vertices. The algorithm leaves at most $K_k n(\Lambda/D_0)^{1/(k-1)}$ vertices uncovered in expectation and, as $D_0/\Lambda\to\infty$, with high probability.
+More generally, let $H$ be a $D$-regular $k$-uniform hypergraph on $n$ vertices with maximum codegree $\Lambda$. We allow repeated edges and count each copy separately. The number of vertices left uncovered is $O(n(\Lambda/D)^{1/(k-1)})$ in expectation and, as $D/\Lambda\to\infty$, with high probability.
 
 ## The main theorem
 
