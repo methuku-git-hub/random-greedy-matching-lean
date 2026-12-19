@@ -1,0 +1,75 @@
+version: "v0.4"
+project:
+  name: "On the number of uncovered vertices of a random greedy matching"
+  description: |-
+    We formalise Theorem 1.2 of Dong Yeap Kang and Abhishek Methuku. For every fixed $k\ge 3$, consider a $D$-regular linear $k$-uniform hypergraph on $n$ vertices with $D\ge 1$. At each step of the random greedy matching algorithm, select a uniformly random available edge and delete its vertices and all edges meeting it.
+
+    If $U$ counts the uncovered vertices at termination, the theorem gives
+    $$
+    \mathbb E U \le K_k nD^{-1/(k-1)}
+    $$
+    for a positive constant depending only on $k$. This proves the expectation bound conjectured by Alon, Kim and Spencer without a polylogarithmic loss. The proof combines a finite backward comparison with a quadratic potential for $k\ge 4$ and a nonlinear potential for triples.
+  authors: ["Abhishek Methuku"]
+  responsible_maintainers: ["Abhishek Methuku"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C65", "05C70", "05D40"]
+sources:
+  - title: "On the number of uncovered vertices of a random greedy matching"
+    type: "paper"
+    relationship: "formalizes"
+    authors: ["Dong Yeap Kang", "Abhishek Methuku"]
+    location: "Theorem 1.2 (thm:mean), page 2 of the supplied manuscript"
+    note: >-
+      The manuscript source has SHA-256
+      52a29b6cec33d8f95d70493b4be02c82a465db998e606b6f523d4f5615b83f95.
+      The statement and correspondence are given in README.md and STATEMENT_COMPARISON.md.
+status:
+  scope: >-
+    The expectation bound for the unweighted random greedy matching algorithm
+    in every regular linear uniform hypergraph of uniformity at least three.
+    The high-probability and weighted statements lie outside this entry.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Greedy.mean"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Abhishek Methuku directed the formalisation. OpenAI Codex wrote
+        the Lean code and adapted the proof, including the backward comparison,
+        the separate quadratic argument in higher uniformity, a modified triple
+        potential and the two-step path estimates. A Python search with SciPy
+        supplied candidate coefficients for the polynomial identity. Lean
+        proves the identity and all inequalities directly using Mathlib.
+      cost:
+        spend_usd: "not tracked"
+fidelity:
+  divergences: >-
+    The expectation is defined by the exact finite recursion in the paper's
+    algorithm. The proof uses a deterministic comparison in place of a
+    probabilistic clock construction. It proves the linear result directly.
+    See STATEMENT_COMPARISON.md for the changes in the proof.
+review:
+  status: "self-assessed"
+  notes: >-
+    Codex compared the statement with the manuscript and checked the
+    specialisation to a vertex set Fin n and the axiom dependencies.
+    No independent human review of the translation is claimed.
+alignment:
+  namespace: "Greedy"
+  statements:
+    - source: "Theorem 1.2"
+      lean: "Greedy.mean"
+      module: "Solution"
+      status: "proved"
+      note: "The constant is uniform in the vertex set and degree and the result includes D = 1."
