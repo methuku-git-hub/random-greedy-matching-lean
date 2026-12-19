@@ -6,13 +6,17 @@ This repository proves **Theorem 1.2** of the manuscript in Lean 4. See the [sta
 
 ## Paper abstract
 
-Let $k\ge 3$ be fixed and let $H$ be a $D$-regular linear $k$-uniform hypergraph on $n$ vertices, with $D\ge 1$. Consider the edges in a uniformly random order, selecting each edge disjoint from those already selected. If $U$ is the number of vertices left uncovered, we prove that
+Let $k\ge 3$ be fixed and let $H$ be a $D$-regular linear $k$-uniform hypergraph on $n$ vertices, where $D\ge 1$. The random greedy matching algorithm considers the edges of $H$ in a uniformly random order and selects each edge that is disjoint from all previously selected edges. Let $U$ be the number of vertices left uncovered. We show that
 
 $$
-\mathbb E U = O_k\!\left(nD^{-1/(k-1)}\right).
+\mathbb E U\le K_k nD^{-1/(k-1)}
 $$
 
-This confirms a conjecture of Alon, Kim and Spencer without the polylogarithmic factor. For $k=3$, it gives a matching covering all but $O(n/\sqrt D)$ vertices. We also prove the same order of upper bound with high probability as $D\to\infty$, and extend both bounds to regular hypergraphs of higher codegree, allowing parallel edges.
+for a constant $K_k$ depending only on $k$. This proves a conjecture of Alon, Kim and Spencer (1997) in a stronger form, removing the polylogarithmic factor $(\log n)^{O(1)}$ from their conjectured bound.
+
+We also show that $U\le K_k nD^{-1/(k-1)}$ with high probability as $D\to\infty$. This establishes the upper bound in a conjecture of Grable (1997). A result of Keevash (2026) shows that these estimates are sharp up to constant factors for each $k\ge 3$.
+
+More generally, let $H$ be a $D_0$-regular $k$-uniform hypergraph on $n$ vertices. We allow repeated edges and count each copy separately. Let $\Lambda>0$ be the maximum number of edges containing a pair of distinct vertices. The algorithm leaves at most $K_k n(\Lambda/D_0)^{1/(k-1)}$ vertices uncovered in expectation and, as $D_0/\Lambda\to\infty$, with high probability.
 
 ## The main theorem
 

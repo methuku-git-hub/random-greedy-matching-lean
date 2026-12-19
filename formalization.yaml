@@ -8,7 +8,7 @@ project:
     $$
     \mathbb E U \le K_k nD^{-1/(k-1)}
     $$
-    for a positive constant depending only on $k$. This proves the expectation bound conjectured by Alon, Kim and Spencer without a polylogarithmic loss. The proof combines a finite backward comparison with a quadratic potential for $k\ge 4$ and a nonlinear potential for triples.
+    for a positive constant depending only on $k$. This proves a conjecture of Alon, Kim and Spencer (1997) in a stronger form, removing the polylogarithmic factor $(\log n)^{O(1)}$ from their conjectured bound. The proof combines a finite backward comparison with a quadratic potential for $k\ge 4$ and a nonlinear potential for triples.
   authors: ["Abhishek Methuku"]
   responsible_maintainers: ["Abhishek Methuku"]
   license: "Apache-2.0"
@@ -23,7 +23,7 @@ sources:
     location: "Theorem 1.2 (thm:mean), page 2 of the supplied manuscript"
     note: >-
       The manuscript source has SHA-256
-      52a29b6cec33d8f95d70493b4be02c82a465db998e606b6f523d4f5615b83f95.
+      daac3ee5f815e17c942325b63c3bcda3d40619b9cc664f3100712761335c9409.
       The statement and correspondence are given in README.md and STATEMENT_COMPARISON.md.
 status:
   scope: >-
