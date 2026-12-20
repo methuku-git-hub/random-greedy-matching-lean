@@ -76,17 +76,16 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a : ℝ} {z : α → ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a : ℝ} {z : α → ℝ}
 
 lemma B_nn (H : Family α) (a : ℝ) (i : α) : 0 ≤ B H (a^2) i :=
-  mul_nonneg (sq_nonneg _) (sum_nonneg fun _ _ => loss_nn (sq_nonneg _) _ _ _)
+  mul_nonneg (sq_nonneg _) (enn fun _ _ => loss_nn (sq_nonneg _) _ _ _)
 
-lemma B_le (hl : Linear H) (a : ℝ) (i : α) :
+lemma B_le (_hl : PairBound H) (a : ℝ) (i : α) :
     B H (a^2) i ≤ J H (a^2) (y H (a^2)) i := by
-  rw [loss_rate hl]
-  exact C_J (sq_nonneg a) (fun _ => sub_le_self _ (sq_nonneg _)) (y_nn (sq_nonneg _) H) _ _
+  exact (B_upper (sq_nonneg a) H i).trans (C_J (sq_nonneg a) (fun _ => le_rfl) (y_nn (sq_nonneg _) H) H i)
 
-lemma B_six (hl : Linear H) (h : UniformOn 3 S H) (a : ℝ) :
+lemma B_six (hl : PairBound H) (h : UniformOn 3 S H) (a : ℝ) :
     ∑ i ∈ S, B H (a^2) i ^ 6 ≤ 1458 * ∑ i ∈ S, y H (a^2) i ^ 12 := by
   refine (sum_le_sum fun i _ => pow_le_pow_left₀ (B_nn H a i) (B_le hl a i) 6).trans ?_
   rw [show (1458:ℝ) = 2*3^6 by norm_num]
@@ -105,9 +104,9 @@ lemma M_D (S : Finset α) (H : Family α) (c : α → ℝ) (t : ℝ) :
   norm_num
   ring
 
-lemma M_jumps (hl : Linear H) (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
+lemma M_jumps (hl : PairBound H) (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
     (z : α → ℝ) (i : α) :
-    a^2 * (∑ g ∈ miss H i, ((1 + y (after H g) (a^2) i^12 + post H a z g i^12)
+    a^2 * (∑ᵂ g ∈ miss H i, ((1 + y (after H g) (a^2) i^12 + post H a z g i^12)
         -(1 + y H (a^2) i^12 + z i^12))) ≤
       -12*z i^11*(B H (a^2) i / a) + (2*z i^12 + 10^50*(1+B H (a^2) i^6)) := by
   have hj (g) (hg : g ∈ miss H i) :
@@ -129,27 +128,27 @@ lemma M_jumps (hl : Linear H) (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
     rw [← mul_div_assoc] at hrem
     linarith only [hy,hrem,mul_le_mul_of_nonneg_left hv₂
       (show 0 ≤ 2000000*(1+z i^10) by positivity)]
-  refine (mul_le_mul_of_nonneg_left (sum_le_sum hj) (sq_nonneg a)).trans ?_
-  rw [sum_add_distrib,← mul_sum,← mul_sum,mul_add, mul_left_comm (a^2),mul_left_comm (a^2)]
+  refine (mul_le_mul_of_nonneg_left (ele hj) (sq_nonneg a)).trans ?_
+  rw [eadd,← mule,← mule,mul_add, mul_left_comm (a^2),mul_left_comm (a^2)]
   change _ * B H (a^2) i + _ * B H (a^2) i ≤ _
   rw [div_mul_eq_mul_div, mul_div_assoc]
   exact add_le_add le_rfl (split_noise _ _ (B_nn _ _ _))
 
 def Cmom : ℝ := (10^56)^13+10^50+2
 
-lemma drift_M (hl : Linear H) (h : UniformOn 3 S H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0) :
+lemma drift_M (hl : PairBound H) (h : UniformOn 3 S H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0) :
     Drift S H c t M (-M S H (exp t) (noise H c t) + Cmom*S.card) := by
   refine ⟨_, M_D S H c t, ?_⟩
   let a := exp t
   let z := noise H c t
   let b := fun i => 1+y H (a^2) i^12+z i^12
   let p := fun g i => 1+y (after H g) (a^2) i^12+post H a z g i^12
-  let L := fun i => -y H (a^2) i*b i + a^2*(∑ g ∈ miss H i, (p g i-b i))
+  let L := fun i => -y H (a^2) i*b i + a^2*(∑ᵂ g ∈ miss H i, (p g i-b i))
   have hh (i) : b i + dM H a z i + L i ≤
       -b i + Cmom + 10^50*(B H (a^2) i ^ 6-1458*y H (a^2) i ^ 12) := by
     have hj := M_jumps hl h (exp_pos t) (exp_le_one_iff.mpr ht) z i
     have hy := y_nn (sq_nonneg a) H i
-    change a^2*(∑ g ∈ miss H i, (p g i-b i)) ≤
+    change a^2*(∑ᵂ g ∈ miss H i, (p g i-b i)) ≤
       -12*z i^11*(B H (a^2) i / a) + (2*z i^12 + 10^50*(1+B H (a^2) i^6)) at hj
     unfold L dM b Cmom
     unfold b at hj

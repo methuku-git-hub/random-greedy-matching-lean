@@ -1,8 +1,8 @@
 # On the number of uncovered vertices of a random greedy matching
 
-**Paper authors** — Dong Yeap Kang and Abhishek Methuku
+**Paper authors** — Dong Yeap Kang and Abhishek Methuku.
 
-This repository proves **Theorem 1.2** of the manuscript in Lean 4. See the [standalone statement](Challenge.lean), the [proof](Solution.lean) and the [comparison with the manuscript](STATEMENT_COMPARISON.md).
+This Lean 4 formalisation proves **Theorem 1.4** in full and derives **Theorems 1.2 and 1.3 and Corollary 1.5** from it. The [statements](Challenge.lean), [proofs](Solution.lean) and [comparison with the manuscript](STATEMENT_COMPARISON.md) use the numbering in the revised paper.
 
 ## Paper abstract
 
@@ -14,64 +14,69 @@ We also show that, with high probability as $D\to\infty$, the matching covers al
 
 More generally, let $H$ be a $D$-regular $k$-uniform multi-hypergraph on $n$ vertices with maximum codegree $\Lambda$, where we allow repeated edges and count each copy separately. The number of vertices left uncovered is $O(n(\Lambda/D)^{1/(k-1)})$ in expectation and, as $D/\Lambda\to\infty$, with high probability.
 
-## The main theorem
+## The weighted theorem
 
-The vertices left uncovered when the algorithm stops form the *leave*.
+**Theorem 1.4.** Fix an integer $k\ge 3$. Give each edge $e$ of a $k$-uniform hypergraph on $n$ vertices a positive real weight $\lambda_e$. Suppose that the total weight through each vertex is the same real number $D\ge1$ and that the total weight through each pair of distinct vertices is at most one.
 
-**Theorem 1.2.** For every integer $k\ge3$, there exists a constant $K_k$ such that for every $D$-regular linear $k$-uniform hypergraph $H$ on $n$ vertices with $D\ge1$, the random greedy matching algorithm on $H$ gives
+At each step choose an available edge with probability proportional to its weight. Add it to the matching and discard every edge meeting it. Let $U$ count the vertices left uncovered when no edge remains. There are constants $K_k,C_k>0$, depending only on $k$, such that
 
 $$
-\mathbb E U\le K_k nD^{-1/(k-1)},
+\mathbb E U\le K_k nD^{-1/(k-1)}
 $$
 
-where $U$ is the size of the leave.
+and, for $D>e$,
 
-### Exact Lean statement
+$$
+\mathbb P\!\left(U>K_k nD^{-1/(k-1)}\right)
+\le \frac{C_k}{\log\log D}.
+$$
 
-In the namespace `Greedy`, [Theorem 1.2](Solution.lean#L11-L19) reads
+Both logarithms are natural. The same $K_k$ works in both bounds.
+
+## How the four results fit together
+
+[`Greedy.weighted`](Solution.lean#L13) proves the existence of the constants and the two bounds. The only hypothesis on the theorem itself is $k\ge3$. The definition [`Weighted`](Greedy/Statements.lean#L13) spells out the quantifiers over hypergraphs, weights and degrees.
 
 ```lean
-theorem mean (k : ℕ) (hk : 3 ≤ k) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] (S : Finset α) (H : Family α)
-      (D : ℕ), 1 ≤ D → UniformOn k S H → Linear H → (∀ i ∈ S, degree H i = D) →
-      expectedLeave S H ≤ K * S.card * (D:ℝ)^(-1/((k:ℝ)-1)) := by
-  rcases hk.eq_or_lt with he|h
-  · subst k
-    rw [show ((↑(3:ℕ):ℝ)-1) = 2 by norm_num]
-    exact Triple.three_bound
-  exact large_bound h
+theorem weighted (k : ℕ) (hk : 3 ≤ k) :
+    ∃ K C : ℝ, 0 < K ∧ 0 < C ∧ Weighted k K C
 ```
 
-Here `S` is the vertex set, `S.card` is $n$ and [`expectedLeave S H`](Challenge.lean#L36-L45) is $\mathbb E U$. At each step the algorithm chooses an available edge uniformly at random, removes its vertices and discards all edges meeting it. The formalisation covers the expectation bound in the unweighted linear case. The high-probability estimate and the weighted extension are outside its scope.
+The three deductions each take `h : Weighted k K C` as their hypothesis. Taking `h` from `Greedy.weighted` proves all three with the same constants.
+
+| Paper result | Lean proof | Deduction |
+| --- | --- | --- |
+| Theorem 1.2 | [`Greedy.mean`](Solution.lean#L20) | Give every edge weight one. Linearity bounds pair codegrees by one, so part (i) gives the expectation bound. |
+| Theorem 1.3 | [`Greedy.probability`](Solution.lean#L28) | Use the same weights in part (ii). An integer $D\ge3$ satisfies $D>e$. |
+| Corollary 1.5 | [`Greedy.codegree`](Solution.lean#L38) | In a $D_0$-regular multihypergraph of maximum codegree $\Lambda>0$, give every copy weight $1/\Lambda$. Both conclusions hold with $D=D_0/\Lambda$. |
+
+In the corollary a support of multiplicity $m$ has weight $m/\Lambda$. At each step the common factor $1/\Lambda$ cancels, so choosing a support with this weight gives exactly the law of uniform choice among the available copies. [`Greedy.payoff_scale`](Greedy/Statements.lean) proves invariance under rescaling for every terminal payoff.
 
 ## Proof guide
 
-- [Game](Greedy/Game.lean) proves the recursion and a backward comparison principle. [Incidence](Greedy/Incidence.lean) counts degree losses.
-- [Quadratic](Greedy/Quadratic.lean) handles $k\ge 4$ directly. A strict edge inequality lets the proof absorb squared jumps with a smaller power of the reference degree.
-- For $k=3$, [Convex](Greedy/Convex.lean) proves the nonlinear edge inequality. [Flow](Greedy/Flow.lean), [Energy](Greedy/Energy.lean) and [Moments](Greedy/Moments.lean) separate the jumps from the continuous part of the degree deviation and bound the error terms.
-- [Paths](Greedy/Paths.lean) and [Gamma](Greedy/Gamma.lean) count pairs of two-step walks. [Residual](Greedy/Residual.lean) and [Variation](Greedy/Variation.lean) use these counts to control the codegree matrix applied to the noise.
-- [Bound](Greedy/Bound.lean) combines the estimates for triples. [Solution](Solution.lean) joins the two ranges of uniformity.
+- [Game](Greedy/Game.lean) defines the finite recursion and proves a backward comparison principle. [Incidence](Greedy/Incidence.lean) controls losses in weighted degrees.
+- For $k\ge4$, [Quadratic](Greedy/Quadratic.lean) gives the expectation estimate and [Large](Greedy/Large.lean) controls the upper tail.
+- For triples, [Convex](Greedy/Convex.lean) through [Bound](Greedy/Bound.lean) establish the expectation estimate using a nonlinear potential and counts of pairs of two-step walks.
+- The probability argument for triples combines three time intervals. [Polynomial](Greedy/Polynomial.lean) and [Average](Greedy/Average.lean) control the initial degree fluctuations. [Middle](Greedy/Middle.lean) and [Late](Greedy/Late.lean) handle the subsequent intervals. [Triple](Greedy/Triple.lean) combines the estimates and evaluates them at the initial state.
 
-## Reproduce the check
+## Reproduce the checks
 
-Lean 4.35.0 and the Mathlib revision are pinned. From the repository root run
+Lean 4.35.0 and the Mathlib revision are pinned. Run the following commands from the repository root.
 
 ```sh
 lake exe cache get
-lake build Solution
-lake build Challenge
-```
-
-The sole `sorry` is the intentional theorem placeholder in the independent Challenge. The solution does not import it. To inspect the theorem and its axiom dependencies, put the following lines in a separate Lean file and run `lake env lean` on that file.
-
-```lean
+lake build Challenge Solution
+lake env lean --stdin <<'EOF'
 import Solution
-#check Greedy.mean
+#print axioms Greedy.weighted
 #print axioms Greedy.mean
+#print axioms Greedy.probability
+#print axioms Greedy.codegree
+EOF
 ```
 
-The reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The [Comparator configuration](comparator.json) selects this one theorem. The [Palomar preflight](https://github.com/methuku-git-hub/random-greedy-matching-lean/actions/workflows/palomar.yml) runs the reusable verification workflow. Registration is a separate step.
+Each proof uses only `propext`, `Classical.choice` and `Quot.sound`. The four `sorry` placeholders are confined to the independent [Challenge](Challenge.lean). The solution has no dependency on it. The [Comparator configuration](comparator.json) selects all four theorems together. [Palomar preflight](https://github.com/methuku-git-hub/random-greedy-matching-lean/actions/workflows/palomar.yml) runs on pushes to the main branch. Public registration requires a separate decision.
 
 ## Credits
 
-Abhishek Methuku directed the formalisation. OpenAI Codex (GPT-6) developed the Lean proof from the manuscript, including the adaptations described in the comparison. A Python search supplied candidate polynomial coefficients. Lean checks the identity and its sign directly. See [formalization.yaml](formalization.yaml) for provenance. The code is released under the [Apache License 2.0](LICENSE).
+Abhishek Methuku directed the formalisation. OpenAI Codex (GPT-6) adapted the proof and developed the Lean code. A Python search with SciPy supplied candidate coefficients for a polynomial identity. Lean verifies the identity and all inequalities. The [metadata](formalization.yaml) records the project history and review status. The code is available under the [Apache License 2.0](LICENSE).

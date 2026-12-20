@@ -2,11 +2,11 @@ version: "v0.4"
 project:
   name: "On the number of uncovered vertices of a random greedy matching"
   description: |-
-    We formalise Theorem 1.2 of Dong Yeap Kang and Abhishek Methuku. Let $k\ge3$ be fixed and let $H$ be a $D$-regular linear $k$-uniform hypergraph on $n$ vertices, where $D\ge1$. Choose a uniformly random ordering of the edges of $H$. Starting with the empty matching, scan the edges one by one in this order, adding each edge to the matching if and only if it is disjoint from all edges already in the matching.
+    We formalise Theorem 1.4 of Dong Yeap Kang and Abhishek Methuku and deduce Theorems 1.2 and 1.3 and Corollary 1.5. Fix $k\ge3$. Give the edges of a $k$-uniform hypergraph on $n$ vertices positive real weights, with total weight $D\ge1$ through each vertex and at most one through each pair of distinct vertices. At each step choose an available edge with probability proportional to its weight, add it to the matching and discard all edges meeting it.
 
-    We prove that the expected number of vertices left uncovered by this matching is $O(nD^{-1/(k-1)})$. This proves a conjecture of Alon, Kim and Spencer (1997) in a stronger form, removing the polylogarithmic factor in $n$ from their conjectured bound.
+    If $U$ is the number of vertices left uncovered, then $\mathbb E U\le K_k nD^{-1/(k-1)}$. For $D>e$, the probability that $U>K_k nD^{-1/(k-1)}$ is at most $C_k/\log\log D$. The constants depend only on $k$.
 
-    In Lean we use the equivalent rule of choosing uniformly at each step from the edges disjoint from the matching so far. The proof combines a finite backward comparison with a quadratic potential for $k\ge 4$ and a nonlinear potential for triples.
+    Unit weights give the expectation and probability bounds for regular linear hypergraphs. For a $D_0$-regular multihypergraph of maximum codegree $\Lambda>0$, weight each copy by $1/\Lambda$ to obtain both bounds with $D=D_0/\Lambda$.
   authors: ["Abhishek Methuku"]
   responsible_maintainers: ["Abhishek Methuku"]
   license: "Apache-2.0"
@@ -18,21 +18,35 @@ sources:
     type: "paper"
     relationship: "formalizes"
     authors: ["Dong Yeap Kang", "Abhishek Methuku"]
-    location: "Theorem 1.2 (thm:mean), page 2 of the supplied manuscript"
+    location: "Revised manuscript, Theorems 1.2 and 1.3 on page 2 and Theorem 1.4 and Corollary 1.5 on page 3"
     note: >-
-      The manuscript source has SHA-256
-      5006bd54dea0abcf7554ead35474907359c3f9e1802fec6528b17f22a19f8d1d.
-      The statement and correspondence are given in README.md and STATEMENT_COMPARISON.md.
+      The privately supplied TeX source has SHA-256
+      696cefbb8182c8d8581b26f791db31bc9805300f804a55f9f8f9caf724f97caf.
+      README.md and STATEMENT_COMPARISON.md describe the statements and proof adaptations.
 status:
   scope: >-
-    The expectation bound for the unweighted random greedy matching algorithm
-    in every regular linear uniform hypergraph of uniformity at least three.
-    The high-probability and weighted statements lie outside this entry.
+    The weighted expectation and probability bounds for every fixed k at least three.
+    The three deductions use the same constants supplied by Theorem 1.4.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
   main_results:
+    - declaration: "Greedy.weighted"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "Greedy.mean"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Greedy.probability"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Greedy.codegree"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -43,31 +57,47 @@ automation:
       models: ["GPT-6"]
       framework: "OpenAI Codex"
       tool_setup: >-
-        Abhishek Methuku directed the formalisation. OpenAI Codex wrote
-        the Lean code and adapted the proof, including the backward comparison,
-        the separate quadratic argument in higher uniformity, a modified triple
-        potential and the two-step path estimates. A Python search with SciPy
-        supplied candidate coefficients for the polynomial identity. Lean
-        proves the identity and all inequalities directly using Mathlib.
+        Abhishek Methuku directed the formalisation. OpenAI Codex developed
+        the Lean proof from the manuscript and the previous expectation proof
+        in this repository. A Python search with SciPy supplied candidate
+        coefficients for the polynomial identity for triples. Lean verifies
+        the identity and all bounds directly using Mathlib.
       cost:
         spend_usd: "not tracked"
 fidelity:
   divergences: >-
-    The expectation is defined by the exact finite recursion in the paper's
-    algorithm. The proof uses a deterministic comparison in place of a
-    probabilistic clock construction. It proves the linear result directly.
-    See STATEMENT_COMPARISON.md for the changes in the proof.
+    The algorithm uses the exact finite recursion for successive weighted choices.
+    The proof uses deterministic backward comparison, a modified nonlinear potential
+    for triples and finite polynomial estimates for early fluctuations.
+    Parallel copies are represented by their multiplicities. The permutation
+    interpretation for unit weights is explained informally. The proof covers
+    the four listed claims and does not address the examples establishing sharpness.
 review:
   status: "self-assessed"
   notes: >-
-    Codex compared the statement with the manuscript and checked the
-    specialisation to a vertex set Fin n and the axiom dependencies.
-    No independent human review of the translation is claimed.
+    Codex compared the statements with the revised manuscript, checked the
+    three implications together on Fin n and replayed the local solution
+    declarations in the Lean kernel. No independent human review is claimed.
 alignment:
   namespace: "Greedy"
   statements:
+    - source: "Theorem 1.4"
+      lean: "Greedy.weighted"
+      module: "Solution"
+      status: "proved"
+      note: "Both bounds, with a common threshold constant and no assumed theorem."
     - source: "Theorem 1.2"
       lean: "Greedy.mean"
       module: "Solution"
       status: "proved"
-      note: "The constant is uniform in the vertex set and degree and the result includes D = 1."
+      note: "Implication from Weighted k K C by unit weights for integral D at least one."
+    - source: "Theorem 1.3"
+      lean: "Greedy.probability"
+      module: "Solution"
+      status: "proved"
+      note: "Implication from Weighted k K C by unit weights for integral D at least three."
+    - source: "Corollary 1.5"
+      lean: "Greedy.codegree"
+      module: "Solution"
+      status: "proved"
+      note: "Implication from Weighted k K C by rescaling multiplicities by the reciprocal of the maximum codegree."

@@ -124,16 +124,16 @@ noncomputable section
 namespace Greedy
 open Finset
 
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {k : ℕ} {q r : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {k : ℕ} {q r : ℝ}
 
 lemma assemble (h : UniformOn k S H) (hr : 0 < r)
     (a : ℝ) (b c u : α → ℝ) (ha : 0 ≤ a) (hb : ∀ i ∈ S, 0 ≤ b i) :
-    r * (∑ e ∈ H, ∑ i ∈ e, ((1+a/y H r i)*b i + c i*(∑ j ∈ e.erase i, u j))) ≤
+    r * (∑ᵂ e ∈ H, ∑ i ∈ e, ((1+a/y H r i)*b i + c i*(∑ j ∈ e.erase i, u j))) ≤
     ∑ i ∈ S, ((y H r i+a)*b i + c i*C H r u i) := by
   rw [← incidence h (fun i e => (1+a/y H r i)*b i + c i*(∑ j ∈ e.erase i, u j)), mul_sum]
   apply sum_le_sum
   intro i hi
-  rw [sum_add_distrib,sum_const,nsmul_eq_mul,← mul_sum,mul_add,← mul_assoc]
+  rw [eadd,econst,← mule,mul_add,← mul_assoc]
   apply add_le_add
   · change y H r i * _ ≤ _
     rw [← mul_assoc]
@@ -144,6 +144,7 @@ lemma assemble (h : UniformOn k S H) (hr : 0 < r)
     rw [mul_add,mul_one,mul_div_cancel₀ _ hp.ne']
   · exact le_of_eq (mul_left_comm _ _ _)
 
+omit [Weights α] in
 lemma edge_quad (e : Finset α) (u : α → ℝ) (hq : 3 ≤ q)
     (he : (e.card : ℝ) = q+1) (hu : ∀ i ∈ e, -1 < u i) :
     0 ≤ ∑ i ∈ e, ((1+5*q/8/(1+u i))*u i^2 + 2*u i*(∑ j ∈ e.erase i, u j)) := by
@@ -161,7 +162,7 @@ lemma quadratic (h : UniformOn k S H) (hk : (k:ℝ) = q+1) (hq : 3 ≤ q) (hr : 
   refine le_trans ?_ (assemble h hr (5*q/8) (fun i => x H r i^2) (fun i => 2*x H r i)
     (x H r) (by linarith) (fun _ _ => sq_nonneg _))
   apply mul_nonneg hr.le
-  apply sum_nonneg
+  apply enn
   intro e he
   have hy (i) : y H r i = 1+x H r i := by unfold x; ring
   have hx (i) (hi : i ∈ e) : -1 < x H r i := by linarith [y_pos hr he hi, hy i]
@@ -174,17 +175,17 @@ end
 noncomputable section
 namespace Greedy
 open Finset
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α}
     {k : ℕ} {q r w u : ℝ}
 
 def dX (S : Finset α) (H : Family α) (r q : ℝ) :=
   ∑ i ∈ S, 2*x H r i*(q*y H r i)
 
-lemma raw_X (hl : Linear H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
+lemma raw_X (hl : PairBound H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
     (hq : 3 ≤ q) (hr : 0 < r) :
     (1 + 1/8 - q)*X S H r + dX S H r q +
       jump H r (X S H r) (fun g => X (S \ g) (after H g) r) ≤
-    r * ∑ i ∈ S, (2*q*x H r i*y H r i + k*q*y H r i^2) := by
+    r * ∑ i ∈ S, (2*k^2*y H r i^2 + k*q*y H r i^2) := by
   have hq' : 0 ≤ q := by linarith
   rw [jump_X]
   have hsum := add_le_add (neg_nonpos.mpr (quadratic h hk hq hr)) (variance_sum hl h hk hq' hr.le)
@@ -196,15 +197,19 @@ lemma raw_X (hl : Linear H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
     ← sum_sub_distrib]
   apply sum_le_sum
   intro i _
-  have hs := congrArg (fun t => 2*x H r i*t) (rate_shift hl h hk r i)
-  linarith only [hs,mul_nonneg (sub_nonneg.mpr hq) (sq_nonneg (x H r i))]
+  have hs := congrArg (fun t => 2*x H r i*t) (rate_shift h hk r i)
+  obtain ⟨he,hu⟩ := excess_bounds hl h hr.le i
+  have ha : x H r i * excess H r i ≤ (k:ℝ)^2*r*y H r i^2 := by
+    unfold x
+    linarith only [he,mul_le_mul_of_nonneg_left hu (y_nn hr.le H i)]
+  linarith only [hs,ha,mul_nonneg (sub_nonneg.mpr hq) (sq_nonneg (x H r i))]
 
-def growth (q : ℝ) := 1 + 4*q + 2*(q+1)*q
+def growth (q : ℝ) := 1 + 4*(q+1)^2 + 2*(q+1)*q
 
 lemma scalar (hq : 3 ≤ q) (hk : (k:ℝ) = q+1)
     (hu : 0 < u) (hw : 1 ≤ w) (hw' : 1 ≤ u^2*w)
     (a b : ℝ) (hab : b = a - 1) :
-    1 - a + u * (2*q*b*a + k*q*a^2) ≤ growth q * u * (1 + w*b^2) := by
+    1 - a + u * (2*k^2*a^2 + k*q*a^2) ≤ growth q * u * (1 + w*b^2) := by
   have hq' : 0 ≤ q := by linarith
   have h₁ : 1-a ≤ u*(1+w*b^2) := by
     have h₀ : 0 ≤ (u+b)^2 := sq_nonneg _
@@ -212,18 +217,15 @@ lemma scalar (hq : 3 ≤ q) (hk : (k:ℝ) = q+1)
     linarith only [h₀, sq_nonneg u, sq_nonneg b, mul_le_mul_of_nonneg_right hw'
       (show 0 ≤ u*b^2 by positivity), mul_le_mul_of_nonneg_right hw' (sq_nonneg b),
       congrArg (fun p => u*p) hab]
-  have h₂ : b*a ≤ 2*(1+w*b^2) := by
-    rw [show a = b+1 by linarith]
-    linarith only [sq_nonneg (b-1),mul_le_mul_of_nonneg_right hw (sq_nonneg b),sq_nonneg b]
   have h₃ : a^2 ≤ 2*(1+w*b^2) := by
     rw [show a = b+1 by linarith]
     linarith only [sq_nonneg (b-1),mul_le_mul_of_nonneg_right hw (sq_nonneg b)]
   unfold growth
   rw [hk]
-  linarith only [h₁,mul_le_mul_of_nonneg_left h₂ (show 0 ≤ 2*q*u by positivity),
+  linarith only [h₁,mul_le_mul_of_nonneg_left h₃ (show 0 ≤ 2*(q+1)^2*u by positivity),
     mul_le_mul_of_nonneg_left h₃ (show 0 ≤ (q+1)*q*u by positivity)]
 
-lemma raw_total (hl : Linear H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
+lemma raw_total (hl : PairBound H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
     (hq : 3 ≤ q) (hr : 0 < r) (hu : 0 < u) (hw : 1 ≤ w) (hw' : 1 ≤ u^2*w) (hwr : w*r = u) :
     (S.card : ℝ) + w * ((1+1/8-q)*X S H r + dX S H r q) +
       jump H r (↑S.card + w*X S H r)
@@ -231,7 +233,7 @@ lemma raw_total (hl : Linear H) (h : UniformOn k S H) (hk : (k:ℝ) = q+1)
     ≤ growth q * u * (↑S.card + w*X S H r) := by
   rw [jump_add,jump_scale,jump_W]
   have hp : (S.card : ℝ) + (∑ i ∈ S, -y H r i) +
-      u * (∑ i ∈ S, (2*q*x H r i*y H r i + ↑k*q*y H r i^2)) ≤
+      u * (∑ i ∈ S, (2*k^2*y H r i^2 + ↑k*q*y H r i^2)) ≤
       growth q * u * (↑S.card + w*X S H r) := by
     have hh : (S.card : ℝ) = ∑ _i ∈ S, (1:ℝ) := by simp
     unfold X
@@ -252,7 +254,7 @@ time origin to the endpoint, so the rate is exp(q*t) and t ≤ 0. -/
 noncomputable section
 namespace Greedy
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α}
     {k : ℕ} {q t : ℝ}
 
 lemma expD (q t : ℝ) : HasDerivAt (fun s => exp (q*s)) (q*exp (q*t)) t := by
@@ -283,7 +285,7 @@ def largeF (q : ℝ) (S : Finset α) (H : Family α) (_ : Unit) (t : ℝ) :=
 lemma largeBarrier (hk : (k:ℝ) = q+1) (hq : 3 ≤ q) (a : ℝ) :
     Barrier (α := α) k a 0 q (largeF q) where
   terminal S H _ _ _ := by
-    simp only [largeF,factor,mul_zero,exp_zero,sub_self,add_zero,one_mul]
+    simp only [id_eq,largeF,factor,mul_zero,exp_zero,sub_self,add_zero,one_mul]
     exact le_add_of_nonneg_right (sum_nonneg fun _ _ => sq_nonneg _)
   drift S H h hl c t ht := by
     let r := exp (q*t)
@@ -324,10 +326,10 @@ lemma start_scale (D q : ℝ) (hD : 0 < D) : exp (start D q) = D ^ (-1/q) := by
   congr 1
   ring
 
-lemma initial_large {D : ℕ} (hD : 1 ≤ D) (hq : 3 ≤ q)
+lemma initial_large {D : ℝ} (hD : 1 ≤ D) (hq : 3 ≤ q)
     (reg : ∀ i ∈ S, degree H i = D) :
     largeF q S H () (start D q) ≤ exp (8*growth q) * S.card * (D:ℝ)^(-1/q) := by
-  have hd : 0 < (D : ℝ) := by exact_mod_cast (show 0 < D from hD)
+  have hd : 0 < (D : ℝ) := by linarith
   have hX : X S H (exp (q * start D q)) = 0 := by
     apply sum_eq_zero
     intro i hi
@@ -343,15 +345,15 @@ lemma initial_large {D : ℕ} (hD : 1 ≤ D) (hq : 3 ≤ q)
   linarith only [mul_nonneg hg (exp_pos (1/8*start D q)).le]
 
 theorem large_bound (hk : 4 ≤ k) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] (S : Finset α) (H : Family α)
-      (D : ℕ), 1 ≤ D → UniformOn k S H → Linear H → (∀ i ∈ S, degree H i = D) →
+    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] [Weights α] (S : Finset α) (H : Family α)
+      (D : ℝ), 1 ≤ D → UniformOn k S H → PairBound H → (∀ i ∈ S, degree H i = D) →
       expectedLeave S H ≤ K * S.card * (D:ℝ)^(-1/((k:ℝ)-1)) := by
   let q : ℝ := k-1
   have hk' : (k:ℝ) = q+1 := by unfold q; ring
   have hq : 3 ≤ q := by linarith [show (4:ℝ) ≤ k by exact_mod_cast hk]
   have hq' : 0 < q := by linarith
   refine ⟨exp (8*growth q),exp_pos _,?_⟩
-  intro V _ S H D hD h hl reg
+  intro V _ _ S H D hD h hl reg
   have ha := start_le (show (1:ℝ) ≤ D by exact_mod_cast hD) hq'
   exact ((largeBarrier hk' hq (start D q)).bound (by omega) hq' h hl () ⟨le_rfl,ha⟩).trans
     (initial_large hD hq reg)

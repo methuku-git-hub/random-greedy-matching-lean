@@ -12,7 +12,7 @@ public import Greedy.Convex
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α]
+variable {α : Type} [DecidableEq α] [Weights α]
 
 /-- Parameterization between selections. Here a = exp t, r = a². -/
 def noise (H : Family α) (c : α → ℝ) (t : ℝ) (i : α) :=
@@ -41,7 +41,7 @@ lemma post_u (H : Family α) {a : ℝ} (ha : 0 < a) (z : α → ℝ) (g : Finset
 lemma B_scale (H : Family α) (a : ℝ) (i : α) :
     B H (a^2) i = a^4*B H 1 i := by
   unfold B loss y
-  simp_rw [← mul_sub,← mul_sum,one_mul]
+  simp_rw [← mul_sub,← mule,one_mul]
   ring
 
 lemma noise_D (H : Family α) (c : α → ℝ) (t : ℝ) (i : α) :
@@ -146,28 +146,28 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {r a : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {r a : ℝ}
 
 def J (H : Family α) (r : ℝ) (b : α → ℝ) (i : α) :=
-  r * ∑ e ∈ star H i, ∑ j ∈ e, b j
+  r * ∑ᵂ e ∈ star H i, ∑ j ∈ e, b j
 
 lemma J_exchange (h : UniformOn 3 S H) (r : ℝ) (b c : α → ℝ) :
-    ∑ i ∈ S, b i*J H r c i = r*∑ e ∈ H, (∑ i ∈ e, b i)*(∑ j ∈ e, c j) := by
+    ∑ i ∈ S, b i*J H r c i = r*∑ᵂ e ∈ H, (∑ i ∈ e, b i)*(∑ j ∈ e, c j) := by
   rw [← incidence h (fun i e => b i*(∑ j ∈ e, c j)) |>.trans
-    (sum_congr rfl fun e _ => (sum_mul e b _).symm)]
+    (econgr fun e _ => (sum_mul e b _).symm)]
   unfold J
-  simp_rw [mul_left_comm _ r, ← mul_sum]
+  simp_rw [mul_left_comm _ r, ← mule, ← mul_sum]
 
 lemma J_symm (h : UniformOn 3 S H) (r : ℝ) (b c : α → ℝ) :
     ∑ i ∈ S, b i*J H r c i = ∑ i ∈ S, c i*J H r b i := by
   rw [J_exchange h,J_exchange h]
-  exact congrArg (r*·) (sum_congr rfl fun _ _ => mul_comm _ _)
+  exact congrArg (r*·) (econgr fun _ _ => mul_comm _ _)
 
 lemma J_const (h : UniformOn 3 S H) (r : ℝ) (i : α) :
     J H r (fun _ => 1) i = 3*y H r i := by
   have hc (e) (he : e ∈ star H i) : (∑ _j ∈ e, (1:ℝ)) = 3 := by
     simp [(h e (mem_star.mp he).1).2]
-  rw [J,sum_congr rfl hc,sum_const,nsmul_eq_mul]
+  rw [J,econgr hc,econst]
   unfold y degree star
   ring
 
@@ -180,16 +180,16 @@ lemma J_sum (h : UniformOn 3 S H) (r : ℝ) (b : α → ℝ) :
 
 lemma J_nn (hr : 0 ≤ r) {b : α → ℝ} (hb : ∀ i, 0 ≤ b i) (H : Family α) (i : α) :
     0 ≤ J H r b i :=
-  mul_nonneg hr (sum_nonneg fun _ _ => sum_nonneg fun j _ => hb j)
+  mul_nonneg hr (enn fun _ _ => sum_nonneg fun j _ => hb j)
 
 lemma J_mono (hr : 0 ≤ r) {b c : α → ℝ} (hbc : ∀ i, b i ≤ c i) (H : Family α) (i : α) :
     J H r b i ≤ J H r c i :=
-  mul_le_mul_of_nonneg_left (sum_le_sum fun _ _ => sum_le_sum fun j _ => hbc j) hr
+  mul_le_mul_of_nonneg_left (ele fun _ _ => sum_le_sum fun j _ => hbc j) hr
 
 lemma C_J (hr : 0 ≤ r) {b c : α → ℝ} (hbc : ∀ i, b i ≤ c i) (hc : ∀ i, 0 ≤ c i)
     (H : Family α) (i : α) : C H r b i ≤ J H r c i := by
   apply mul_le_mul_of_nonneg_left _ hr
-  apply sum_le_sum
+  apply ele
   intro e _
   exact (sum_le_sum fun j _ => hbc j).trans
     (sum_le_sum_of_subset_of_nonneg (erase_subset _ _) (fun j _ _ => hc j))
@@ -198,15 +198,22 @@ lemma sum_sq {β : Type} (s : Finset β) (b : β → ℝ) :
     (∑ i ∈ s, b i)^2 ≤ s.card * ∑ i ∈ s, b i^2 := by
   simpa using sum_mul_sq_le_sq_mul_sq s (fun _ => (1:ℝ)) b
 
+omit [DecidableEq α] in
+lemma esq (H : Family α) (b : Finset α → ℝ) :
+    (esum H b)^2 ≤ mass H * (∑ᵂ e ∈ H, b e^2) := by
+  have h := ele (H := H) fun i _ => ele (H := H) fun j _ =>
+    (show 2*b i*b j ≤ b i^2+b j^2 by linarith only [sq_nonneg (b i-b j)])
+  simp_rw [eadd,econst,← mule,← emul,← mule] at h
+  linarith only [h]
+
 lemma J_sq (h : UniformOn 3 S H) (r : ℝ) (b : α → ℝ) (i : α) :
     J H r b i ^ 2 ≤ 3*y H r i*J H r (fun j => b j ^ 2) i := by
-  have h₁ := sum_sq (star H i) (fun e => ∑ j ∈ e, b j)
-  have h₂ : (∑ e ∈ star H i, (∑ j ∈ e, b j)^2) ≤ 3*∑ e ∈ star H i, ∑ j ∈ e, b j^2 := by
-    rw [mul_sum]
-    exact sum_le_sum fun e he => by simpa [(h e (mem_star.mp he).1).2] using sum_sq e b
-  have hb := h₁.trans (mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg _))
+  have h₁ := esq (star H i) (fun e => ∑ j ∈ e, b j)
+  have h₂ : (∑ᵂ e ∈ star H i, (∑ j ∈ e, b j)^2) ≤ 3*∑ᵂ e ∈ star H i, ∑ j ∈ e, b j^2 := by
+    rw [mule]
+    exact ele fun e he => by simpa [(h e (mem_star.mp he).1).2] using sum_sq e b
+  have hb := h₁.trans (mul_le_mul_of_nonneg_left h₂ (mass_nn _))
   unfold J y degree
-  change _ ≤ 3*(r*((star H i).card : ℝ)) * _
   linarith only [mul_le_mul_of_nonneg_left hb (sq_nonneg r)]
 
 lemma J_pair (h : UniformOn 3 S H) (hr : 0 ≤ r) (b c d e : α → ℝ)
@@ -214,8 +221,8 @@ lemma J_pair (h : UniformOn 3 S H) (hr : 0 ≤ r) (b c d e : α → ℝ)
     ∑ i ∈ S, b i*J H r c i ≤ 3*∑ i ∈ S, y H r i*(d i + e i) := by
   rw [J_exchange h, ← incidence_y h,mul_left_comm]
   apply mul_le_mul_of_nonneg_left _ hr
-  rw [mul_sum]
-  apply sum_le_sum
+  rw [mule]
+  apply ele
   intro g hg
   rw [sum_mul_sum]
   apply (sum_le_sum (s := g) (fun i _ => sum_le_sum (s := g) fun j _ => hp i j)).trans_eq
@@ -267,7 +274,7 @@ noncomputable section
 namespace Greedy.Triple
 open Finset
 
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {r a : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {r a : ℝ}
 
 lemma finite_power {β : Type} {s : Finset β} {f : β → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i) (n : ℕ) :
     (∑ i ∈ s, f i)^(n+1) ≤ (s.card:ℝ)^n*∑ i ∈ s, f i^(n+1) := by
@@ -288,18 +295,38 @@ lemma finite_power {β : Type} {s : Finset β} {f : β → ℝ} (hf : ∀ i ∈ 
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     linarith only [he]
 
+omit [DecidableEq α] in
+lemma epower {s : Family α} {f : Finset α → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i) (n : ℕ) :
+    (∑ᵂ i ∈ s, f i)^(n+1) ≤ (mass s)^n*∑ᵂ i ∈ s, f i^(n+1) := by
+  induction n with
+  | zero => simp [esum]
+  | succ n ih =>
+    have hh (i) (hi : i ∈ s) (j) (hj : j ∈ s) :
+        f i^(n+1)*f j + f i*f j^(n+1) ≤ f i^(n+1+1) + f j^(n+1+1) := by
+      rw [pow_succ _ (n+1),pow_succ _ (n+1)]
+      rcases le_total (f i) (f j) with h|h
+      · linarith only [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr (pow_le_pow_left₀ (hf i hi) h (n+1)))]
+      linarith only [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr (pow_le_pow_left₀ (hf j hj) h (n+1)))]
+    have he := ele (H := s) fun i hi => ele (H := s) (hh i hi)
+    simp_rw [eadd,econst,← mule,← emul] at he
+    rw [pow_succ _ (n+1),pow_succ (mass s) n]
+    apply (mul_le_mul_of_nonneg_right ih (enn hf)).trans
+    rw [mul_assoc,mul_assoc]
+    apply mul_le_mul_of_nonneg_left _ (pow_nonneg (mass_nn _) _)
+    linarith only [he]
+
 lemma J_pow (h : UniformOn 3 S H) (hr : 0 ≤ r) {b : α → ℝ} (hb : ∀ i, 0 ≤ b i)
     (i : α) (n : ℕ) :
     J H r b i ^ (n+1) ≤ (3*y H r i)^n * J H r (fun j => b j ^ (n+1)) i := by
-  have h₁ := finite_power (s := star H i) (f := fun e => ∑ j ∈ e, b j)
+  have h₁ := epower (s := star H i) (f := fun e => ∑ j ∈ e, b j)
     (fun _ _ => sum_nonneg fun j _ => hb j) n
-  have h₂ : (∑ e ∈ star H i, (∑ j ∈ e, b j)^(n+1)) ≤
-      3^n*∑ e ∈ star H i, ∑ j ∈ e, b j^(n+1) := by
-    rw [mul_sum]
-    exact sum_le_sum fun e he => by
+  have h₂ : (∑ᵂ e ∈ star H i, (∑ j ∈ e, b j)^(n+1)) ≤
+      3^n*∑ᵂ e ∈ star H i, ∑ j ∈ e, b j^(n+1) := by
+    rw [mule]
+    exact ele fun e he => by
       simpa [(h e (mem_star.mp he).1).2] using
         finite_power (s := e) (f := b) (fun j _ => hb j) n
-  have hb' := h₁.trans (mul_le_mul_of_nonneg_left h₂ (by positivity))
+  have hb' := h₁.trans (mul_le_mul_of_nonneg_left h₂ (pow_nonneg (mass_nn _) _))
   unfold J y degree star
   rw [mul_pow]
   refine (mul_le_mul_of_nonneg_left hb' (by positivity : 0 ≤ r^(n+1))).trans_eq ?_

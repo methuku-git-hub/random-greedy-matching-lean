@@ -1,8 +1,17 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Greedy.mean"],
+  "theorem_names": [
+    "Greedy.weighted",
+    "Greedy.mean",
+    "Greedy.probability",
+    "Greedy.codegree"
+  ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
   "enable_nanoda": true
 }

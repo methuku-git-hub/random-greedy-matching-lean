@@ -64,7 +64,7 @@ lemma adjust_D (s C t : ℝ) :
   convert hd using 1
   ring
 
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α}
   {c : α → ℝ} {t b d : ℝ} {F G₁ : ℝ → Obs α}
 
 def Timed (S : Finset α) (H : Family α) (c : α → ℝ) (t : ℝ)
@@ -133,7 +133,7 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {t : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {t : ℝ}
 
 def Dterm : Obs α := fun S H a z => A S H a z+24*Gamma S H a z
 def Y (s t : ℝ) : Obs α := fun S H a z =>
@@ -152,14 +152,14 @@ lemma Y_lb (s t : ℝ) (S : Finset α) (H : Family α) (a : ℝ) (z : α → ℝ
     (le_trans (le_add_of_nonneg_right (show 0 ≤ 24/psi s t * Dterm S H a z by positivity))
     (le_add_of_nonneg_right (show 0 ≤ 7000000*psi s t*M S H a z by positivity)))
 
-lemma drift_D (h : UniformOn 3 S H) (hl : Linear H) (c : α → ℝ) (ht : t ≤ 0) :
+lemma drift_D (h : UniformOn 3 S H) (hl : PairBound H) (c : α → ℝ) (ht : t ≤ 0) :
     Drift S H c t Dterm (-3/4*Dterm S H (exp t) (noise H c t) +
       124000*exp t*(V S H (exp t) (noise H c t)+M S H (exp t) (noise H c t))) := by
   refine ((drift_A h hl c ht).add ((drift_G h hl c ht).scale 24 (by norm_num))).mono ?_
   unfold Dterm Gamma
   linarith only [A_nn S H (exp t) (noise H c t)]
 
-lemma drift_Y (h : UniformOn 3 S H) (hl : Linear H) (s : ℝ) (c : α → ℝ) (ht : t ≤ 0) :
+lemma drift_Y (h : UniformOn 3 S H) (hl : PairBound H) (s : ℝ) (c : α → ℝ) (ht : t ≤ 0) :
     Timed S H c t (Y s) (Cmain*psi s t*Y s t S H (exp t) (noise H c t)) := by
   let a := exp t
   let z := noise H c t
@@ -210,9 +210,9 @@ noncomputable section
 namespace Greedy
 open Finset Real
 namespace Triple
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {s : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {s : ℝ}
 
-lemma ini_Y (h : UniformOn 3 S H) (hl : Linear H) (hs : s ≤ 0)
+lemma ini_Y (h : UniformOn 3 S H) (hl : PairBound H) (hs : s ≤ 0)
     (hy : ∀ i ∈ S, y H (exp s ^ 2) i = 1) :
     Y s s S H (exp s) (fun _ => 0) ≤ 30000000*S.card := by
   let a := exp s
@@ -228,7 +228,7 @@ lemma ini_Y (h : UniformOn 3 S H) (hl : Linear H) (hs : s ≤ 0)
     have hu (i) (hi : i ∈ S) : f (u H a z i) = 0 := by
       simp [u,x,z,a,hy i hi,f]
     rw [V,sum_eq_zero hu,zero_div]
-  have hA : A S H a z = 0 := by simp [A,C,z]
+  have hA : A S H a z = 0 := by simp [A,C,z,esum]
   have hg : G S H (a^2) ≤ 48*S.card := by linarith only [g_bound h hl a z,hm]
   have hp : 1 ≤ psi s s ∧ psi s s ≤ 2 := by
     simp only [psi,slow,sub_self,zero_div,exp_zero,late]
@@ -252,7 +252,7 @@ lemma ini_factor (s : ℝ) :
   rw [adjust,← exp_add,exp_le_exp]
   linarith only [mul_le_mul_of_nonneg_left hi cmain_nn]
 
-lemma ini (h : UniformOn 3 S H) (hl : Linear H) {D : ℕ} (hd : 1 ≤ D)
+lemma ini (h : UniformOn 3 S H) (hl : PairBound H) {D : ℝ} (hd : 1 ≤ D)
     (reg : ∀ i ∈ S, degree H i = D) :
     barrierF (start D 2) S H (encode H (exp (start D 2)) (fun _ => 0)) (start D 2) ≤
       (30000000*exp (6*Cmain))*S.card*(D:ℝ)^(-1/(2:ℝ)) := by
@@ -266,11 +266,11 @@ lemma ini (h : UniformOn 3 S H) (hl : Linear H) {D : ℕ} (hd : 1 ≤ D)
   ring
 
 theorem three_bound :
-    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] (S : Finset α) (H : Family α)
-      (D : ℕ), 1 ≤ D → UniformOn 3 S H → Linear H → (∀ i ∈ S, degree H i = D) →
+    ∃ K : ℝ, 0 < K ∧ ∀ (α : Type) [DecidableEq α] [Weights α] (S : Finset α) (H : Family α)
+      (D : ℝ), 1 ≤ D → UniformOn 3 S H → PairBound H → (∀ i ∈ S, degree H i = D) →
       expectedLeave S H ≤ K * S.card * (D:ℝ)^(-1/(2:ℝ)) := by
   refine ⟨30000000*exp (6*Cmain),by positivity,?_⟩
-  intro α _ S H D hd h hl reg
+  intro α _ _ S H D hd h hl reg
   have hs := start_le (show (1:ℝ) ≤ D by exact_mod_cast hd) (by norm_num : (0:ℝ)<2)
   exact ((tripleBarrier (start D 2)).bound (by decide) (by norm_num) h hl
     (encode H (exp (start D 2)) (fun _ => 0)) ⟨le_rfl,hs⟩).trans (ini h hl hd reg)

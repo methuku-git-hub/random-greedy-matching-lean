@@ -51,7 +51,8 @@ lemma scaled_diag {y : ℝ} (hd : 1 ≤ d) (hy : 0 < y) (hy' : y ≤ d+u) :
   rw [← mul_assoc,show (1+1/y)*d = d+d/y by ring]
   exact mul_le_mul_of_nonneg_right (add_le_add hd hq) (f_nn _)
 
-variable {α : Type} [DecidableEq α]
+variable {α : Type} [DecidableEq α] [Weights α]
+omit [Weights α] in
 lemma perturb (e : Finset α) (he : e.card = 3) (u z Y : α → ℝ) {a : ℝ}
     (ha : 0 ≤ a) (hy : ∀ i ∈ e, 0 < Y i) (hEq : ∀ i ∈ e, Y i = 1+u i+a*z i) :
     -(40*a*(∑ i ∈ e, |z i|)*(∑ i ∈ e, u i^2)) ≤
@@ -88,7 +89,7 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a p : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a p : ℝ}
 
 lemma V_nn (S : Finset α) (H : Family α) (a : ℝ) (z : α → ℝ) : 0 ≤ V S H a z :=
   div_nonneg (sum_nonneg fun _ _ => f_nn _) (sq_nonneg _)
@@ -159,6 +160,10 @@ lemma perturb_sum (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
   rw [← mul_sum,sum_add_distrib,← mul_sum,← mul_sum,Vs S H ha] at hh
   linarith only [hh,mul_le_mul_of_nonneg_left hm (show 0 ≤ p*a^2 by positivity)]
 
+omit [DecidableEq α] in
+lemma eneg (H : Family α) (b : Finset α → ℝ) : (∑ᵂ e ∈ H, -b e) = -esum H b := by
+  simp [esum,sum_neg_distrib]
+
 lemma V_core (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
     (hp : 0 < p) (he : p^2 = a) (z : α → ℝ) :
     -(40*(p*a^2*(V S H a z+648*M S H a z))) ≤
@@ -168,10 +173,10 @@ lemma V_core (h : UniformOn 3 S H) (ha : 0 < a) (ha' : a ≤ 1)
   have hh (e) (he : e ∈ H) := perturb e (h e he).2 (u H a z) z (y H (a^2)) ha.le
     (fun _ hi => y_pos (sq_pos_of_pos ha) he hi)
     (fun _ _ => by unfold u x; ring)
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (sum_le_sum hh) (sq_nonneg a))
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (ele hh) (sq_nonneg a))
   have hu := perturb_sum h ha ha' hp he z
   rw [J_symm h,J_exchange h] at hu
-  simp_rw [sum_neg_distrib, mul_assoc (40*a),← mul_sum]
+  simp_rw [eneg, mul_assoc (40*a),← mule]
   linarith only [hu]
 
 end Greedy.Triple
@@ -180,21 +185,24 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a p w : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a p w : ℝ}
 
-lemma cross (ha : 0 < a) (hw : a ≤ w) (u y h : ℝ) :
-    fp u*(2*a^2*y-a*h) ≤ 10*w*(f u+a^2*y^2)+5*w*f u+5*a^2*h^2/w := by
+lemma cross (ha : 0 < a) (hw : a ≤ w) (u y h d : ℝ) (hd : 0 ≤ d) (hb : d ≤ 9*a^2*y) :
+    fp u*(d-a*h) ≤ 45*w*(f u+a^2*y^2)+5*w*f u+5*a^2*h^2/w := by
   have hw' := ha.trans_le hw
   have h₁ : fp u*y ≤ 10*|u| * |y| := by
     exact (le_abs_self _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (fp_abs _) (abs_nonneg _))
   have h₂ : - (fp u*h) ≤ 10*|u| * |h| := by
     exact (neg_le_abs _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (fp_abs _) (abs_nonneg _))
-  have h₃ : fp u*(2*a^2*y) ≤ 10*w*(f u+a^2*y^2) := by
+  have h₃ : fp u*d ≤ 45*w*(f u+a^2*y^2) := by
     have hl : 2*|u| * a*|y| ≤ f u+a^2*y^2 := by
       have hh := sq_nonneg (|u|-a*|y|)
       rw [sub_sq,mul_pow,sq_abs,sq_abs] at hh
       linarith only [hh,f_lo u]
-    linarith only [mul_le_mul_of_nonneg_left hl hw'.le,mul_le_mul_of_nonneg_left h₁ (sq_nonneg a),
+    linarith only [mul_le_mul_of_nonneg_left hl hw'.le,
+      mul_le_mul_of_nonneg_right ((le_abs_self _).trans (fp_abs u)) hd,
+      mul_le_mul_of_nonneg_left hb (abs_nonneg u),
+      mul_le_mul_of_nonneg_left (le_abs_self y) (show 0 ≤ |u| *a^2 by positivity),
       mul_le_mul_of_nonneg_right hw (show 0 ≤ |u| * a*|y| by positivity)]
   have h₄ : -fp u*(a*h) ≤ 5*w*f u+5*a^2*h^2/w := by
     apply le_of_mul_le_mul_right _ hw'
@@ -206,18 +214,18 @@ lemma cross (ha : 0 < a) (hw : a ≤ w) (u y h : ℝ) :
   simp only [div_eq_mul_inv] at h₄ ⊢
   linarith only [h₃,h₄]
 
-lemma shift_u (h : UniformOn 3 S H) (hl : Linear H) (a : ℝ) (z : α → ℝ) (i : α) :
+lemma shift_u (h : UniformOn 3 S H) (_hl : PairBound H) (a : ℝ) (z : α → ℝ) (i : α) :
     2*y H (a^2) i - B H (a^2) i =
-    -C H (a^2) (u H a z) i + (2*a^2*y H (a^2) i-a*C H (a^2) z i) := by
-  rw [rate_shift hl h (q := 2) (by norm_num)]
+    -C H (a^2) (u H a z) i + (excess H (a^2) i-a*C H (a^2) z i) := by
+  rw [rate_shift h (q := 2) (by norm_num)]
   unfold C u
-  simp_rw [sum_sub_distrib, ← mul_sum]
+  simp_rw [sum_sub_distrib, ← mul_sum,esub,← mule]
   ring
 
 def vTerm (H : Family α) (a : ℝ) (z : α → ℝ) (i : α) :=
   fp (u H a z i)*(2*y H (a^2) i-B H (a^2) i) - (1+y H (a^2) i)*f (u H a z i)
 
-lemma vBound (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 1)
+lemma vBound (h : UniformOn 3 S H) (hl : PairBound H) (ha : 0 < a) (ha' : a ≤ 1)
     (hp : 0 < p) (he : p^2 = a) (hw : p ≤ w) (z : α → ℝ) :
     ∑ i ∈ S, vTerm H a z i ≤
       a^2*(26000*w*(V S H a z + M S H a z) + 5*A S H a z/w) := by
@@ -227,10 +235,12 @@ lemma vBound (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 1)
     by_contra! h'
     linarith only [h',he,mul_le_mul_of_nonneg_right (h'.le.trans ha') hp.le]
   have hi (i) : vTerm H a z i ≤
-      10*w*(f (u H a z i)+a^2*m H a z i^2)+5*w*f (u H a z i)+5*a^2/w*C H (a^2) z i^2 -
+      45*w*(f (u H a z i)+a^2*m H a z i^2)+5*w*f (u H a z i)+5*a^2/w*C H (a^2) z i^2 -
        ((y H (a^2) i+1)*f (u H a z i)+fp (u H a z i)*C H (a^2) (u H a z) i) := by
     rw [vTerm,shift_u h hl]
-    have hh := cross ha haw (u H a z i) (y H (a^2) i) (C H (a^2) z i)
+    obtain ⟨he₀,he₁⟩ := excess_bounds hl h (sq_nonneg a) i
+    norm_num at he₁
+    have hh := cross ha haw (u H a z i) (y H (a^2) i) (C H (a^2) z i) _ he₀ he₁
     simp only [div_eq_mul_inv] at hh ⊢
     generalize w⁻¹ = wInv at hh ⊢
     linarith only [hh,mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (y_nn (sq_nonneg a) H i)
@@ -250,7 +260,7 @@ lemma vBound (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 1)
     mul_le_mul_of_nonneg_right hw (show 0 ≤ a^2*M S H a z by positivity),
     show 0 ≤ w*a^2*V S H a z by positivity, show 0 ≤ w*a^2*M S H a z by positivity]
 
-lemma drift_V (h : UniformOn 3 S H) (hl : Linear H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0)
+lemma drift_V (h : UniformOn 3 S H) (hl : PairBound H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0)
     (hp : 0 < p) (he : p^2 = exp t) (hw : p ≤ w) :
     Drift S H c t V (26000*w*(V S H (exp t) (noise H c t)+M S H (exp t) (noise H c t))+
       5*A S H (exp t) (noise H c t)/w) := by

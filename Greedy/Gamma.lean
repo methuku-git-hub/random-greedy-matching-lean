@@ -12,7 +12,7 @@ public import Greedy.Paths
 noncomputable section
 namespace Greedy.Triple
 open Finset
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a r : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a r : ℝ}
 
 lemma paths_row (h : UniformOn 3 S H) (hr : 0 ≤ r) (i : α) :
     r*∑ j ∈ S, paths S H r i j ≤ 2*J H r (y H r) i := by
@@ -32,16 +32,16 @@ lemma Cauchy_x (S : Finset α) (H : Family α) (ha : 0 < a) (z b : α → ℝ) :
   linarith only [hx,hs,mul_nonneg (sq_nonneg a)
     (sum_nonneg (s := S) (f := fun i => b i^2) (fun _ _ => sq_nonneg _))]
 
-lemma bad_row (h : UniformOn 3 S H) (hr : 0 ≤ r) (i : α) :
+lemma bad_row (h : UniformOn 3 S H) (hl : PairBound H) (hr : 0 ≤ r) (i : α) :
     r * ∑ j ∈ S, bad S H r i j ≤
-      r * (∑ e ∈ star H i, 2*(∑ v ∈ e, y H r v)*err H r e) + 6*r*y H r i := by
+      r * (∑ᵂ e ∈ star H i, 2*(∑ v ∈ e, y H r v)*err H r e) + 6*r*y H r i := by
   unfold bad walk
   rw [← mul_sum,sum_comm]
   have hb (v) (_ : v ∈ S) :
-      r * (∑ j ∈ S, ∑ e ∈ link H i v, ∑ f ∈ link H j v, fine H r e f) ≤
-      ∑ e ∈ link H i v, (2*y H r v*err H r e+3*r) := by
-    rw [sum_comm,mul_sum]
-    exact sum_le_sum fun e he => fine_sum h hr (link_iff.mp he).1.1 v
+      r * (∑ j ∈ S, ∑ᵂ e ∈ link H i v, ∑ᵂ f ∈ link H j v, fine H r e f) ≤
+      ∑ᵂ e ∈ link H i v, (2*y H r v*err H r e+3*r) := by
+    rw [vecomm,mule]
+    exact ele fun e he => fine_sum h hl hr (link_iff.mp he).1.1 v
   rw [mul_sum S _ r]
   refine (mul_le_mul_of_nonneg_left (sum_le_sum hb) hr).trans ?_
   rw [links h i (fun v e => 2*y H r v*err H r e+3*r)]
@@ -51,12 +51,12 @@ lemma bad_row (h : UniformOn 3 S H) (hr : 0 ≤ r) (i : α) :
     have hc : ((e.erase i).card:ℝ) = 2 := by simp [card_erase_of_mem hi,(h _ he).2]
     rw [sum_add_distrib,← sum_mul,← mul_sum,sum_const,nsmul_eq_mul,hc,sum_erase_eq_sub hi]
     linarith only [mul_nonneg (y_nn hr H i) (err_nn H r e)]
-  apply (mul_le_mul_of_nonneg_left (sum_le_sum he) hr).trans_eq
-  rw [sum_add_distrib,sum_const,nsmul_eq_mul]
+  apply (mul_le_mul_of_nonneg_left (ele he) hr).trans_eq
+  rw [eadd,econst]
   unfold y degree star
   ring
 
-lemma bad_total (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 1) (z : α → ℝ) :
+lemma bad_total (h : UniformOn 3 S H) (hl : PairBound H) (ha : 0 < a) (ha' : a ≤ 1) (z : α → ℝ) :
     a^2*(∑ i ∈ S, ∑ j ∈ S, paths S H (a^2) i j * bad S H (a^2) i j) ≤
       300*a*(V S H a z+M S H a z) := by
   let r := a^2
@@ -64,13 +64,13 @@ lemma bad_total (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 
   let b := fun e : Finset α => 2*(∑ v ∈ e,Y v)*err H r e
   have hr : 0 ≤ r := sq_nonneg a
   have hi (i) : r * (∑ j ∈ S, paths S H r i j * bad S H r i j) ≤
-      r*(∑ e ∈ star H i, 2*Y i*b e)+12*r*Y i^2 := by
+      r*(∑ᵂ e ∈ star H i, 2*Y i*b e)+12*r*Y i^2 := by
     apply (mul_le_mul_of_nonneg_left (sum_le_sum fun j _ =>
       mul_le_mul_of_nonneg_right (paths_le h hl hr i j) (bad_nn hr S H i j)) hr).trans
-    rw [← mul_sum, mul_left_comm r, ← mul_sum]
-    refine (mul_le_mul_of_nonneg_left (bad_row h hr i)
+    rw [← mul_sum, mul_left_comm r, ← mule]
+    refine (mul_le_mul_of_nonneg_left (bad_row h hl hr i)
       (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) (y_nn hr H i))).trans_eq ?_
-    change 2*Y i*(r*(∑ e ∈ star H i, b e)+6*r*Y i) = _
+    change 2*Y i*(r*(∑ᵂ e ∈ star H i, b e)+6*r*Y i) = _
     ring
   have hh := sum_le_sum (s := S) fun i _ => hi i
   rw [← mul_sum,sum_add_distrib,← mul_sum,incidence h,← mul_sum] at hh
@@ -85,11 +85,11 @@ lemma bad_total (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (ha' : a ≤ 
     unfold b
     linarith only [mul_le_mul_of_nonneg_right
       (hx.trans (mul_le_mul_of_nonneg_left hy (by norm_num))) (err_nn H r e)]
-  have hu := sum_le_sum he
-  rw [← mul_sum] at hu
+  have hu := ele he
+  rw [← mule] at hu
   have hj := Cauchy_x S H ha z (J H r m₂)
   rw [J_exchange h] at hj
-  change r*(∑ e ∈ H, err H r e * ∑ i ∈ e, m₂ i) ≤ _ at hj
+  change r*(∑ᵂ e ∈ H, err H r e * ∑ i ∈ e, m₂ i) ≤ _ at hj
   have hj' : ∑ i ∈ S, J H r m₂ i ^ 2 ≤ 18*M S H a z := by
     simpa [m₂,r,show (2:ℝ)*3^2=18 by norm_num] using m_J h a z 0 2 1 (by decide)
   have hy : (∑ i ∈ S, Y i^2) ≤ M S H a z := by
@@ -109,12 +109,12 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a r : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a r : ℝ}
 
 def pJump (S : Finset α) (H : Family α) (r : ℝ) (i j : α) :=
-  r*∑ g ∈ H, (paths S (after H g) r i j ^ 2 - paths S H r i j ^ 2)
+  r*∑ᵂ g ∈ H, (paths S (after H g) r i j ^ 2 - paths S H r i j ^ 2)
 
-lemma pair_step (h : UniformOn 3 S H) (hl : Linear H) (hr : 0 ≤ r)
+lemma pair_step (h : UniformOn 3 S H) (hl : PairBound H) (hr : 0 ≤ r)
     (i j : α) {g} (hg : g ∈ H) :
     paths S (after H g) r i j ^ 2 - paths S H r i j ^ 2 ≤
     (12*r-2*paths S H r i j)*(paths S H r i j-paths S (after H g) r i j) +
@@ -134,7 +134,7 @@ lemma pair_step (h : UniformOn 3 S H) (hl : Linear H) (hr : 0 ≤ r)
     linarith only [h₁,hb i hi,hb j hj]
   linarith only [mul_le_mul_of_nonneg_right h₂ h₀]
 
-lemma pair_drift (h : UniformOn 3 S H) (hl : Linear H) (hr : 0 ≤ r) (i j : α) :
+lemma pair_drift (h : UniformOn 3 S H) (hl : PairBound H) (hr : 0 ≤ r) (i j : α) :
     7*paths S H r i j ^2 + pJump S H r i j ≤
     -paths S H r i j ^2 + 72*r*paths S H r i j ^2 + 60*r*paths S H r i j +
     (|x H r i| + |x H r j|) *paths S H r i j ^2 +
@@ -151,12 +151,13 @@ lemma pair_drift (h : UniformOn 3 S H) (hl : Linear H) (hr : 0 ≤ r) (i j : α)
       apply mul_nonpos_of_nonneg_of_nonpos hr
       apply sum_nonpos
       intro g _
+      apply mul_nonpos_of_nonneg_of_nonpos (wt_nn g)
       exact sub_nonpos.mpr (pow_le_pow_left₀ (paths_nn hr _ _ _ _)
         (sub_nonneg.mp (paths_loss h hl hr g i j).1) _)
     linarith only [h₁,h₂,h₃,h₄,hn,mul_le_mul_of_nonneg_right hP hp]
   have hj : pJump S H r i j ≤ (12*r-2*P)*lost S H r i j + (y H r i+y H r j)*P^2 := by
-    apply (mul_le_mul_of_nonneg_left (sum_le_sum fun _ hg => pair_step h hl hr i j hg) hr).trans_eq
-    rw [sum_add_distrib,← mul_sum,← sum_mul,sum_add_distrib]
+    apply (mul_le_mul_of_nonneg_left (ele fun _ hg => pair_step h hl hr i j hg) hr).trans_eq
+    rw [eadd,← mule,← emul,eadd]
     rw [← ind_rate H r i,← ind_rate H r j,lost]
     unfold P
     ring
@@ -177,7 +178,7 @@ def mark (S : Finset α) (H : Family α) (r : ℝ) :=
 lemma g_nn (hr : 0 ≤ r) (S : Finset α) (H : Family α) : 0 ≤ G S H r :=
   mul_nonneg hr (sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _)
 
-lemma g_row (h : UniformOn 3 S H) (hl : Linear H) (a : ℝ) (z : α → ℝ) (i : α) :
+lemma g_row (h : UniformOn 3 S H) (hl : PairBound H) (a : ℝ) (z : α → ℝ) (i : α) :
     a^2*(∑ j ∈ S, paths S H (a^2) i j^2) ≤ 4*(m H a z i*J H (a^2) (m H a z) i) := by
   have hr := sq_nonneg a
   have hj := J_mono hr (m_y H a z) H i
@@ -190,7 +191,7 @@ lemma g_row (h : UniformOn 3 S H) (hl : Linear H) (a : ℝ) (z : α → ℝ) (i 
   linarith only [mul_le_mul_of_nonneg_left hb hr,
     mul_le_mul_of_nonneg_left ht (m_nn H a z i)]
 
-lemma g_bound (h : UniformOn 3 S H) (hl : Linear H) (a : ℝ) (z : α → ℝ) :
+lemma g_bound (h : UniformOn 3 S H) (hl : PairBound H) (a : ℝ) (z : α → ℝ) :
     G S H (a^2) ≤ 24*M S H a z := by
   unfold G
   rw [mul_sum]
@@ -200,7 +201,7 @@ lemma g_bound (h : UniformOn 3 S H) (hl : Linear H) (a : ℝ) (z : α → ℝ) :
   simp only [zero_add, pow_one] at hh
   linarith only [hh]
 
-lemma mark_bound (h : UniformOn 3 S H) (hl : Linear H) (ha : 0 < a) (z : α → ℝ) :
+lemma mark_bound (h : UniformOn 3 S H) (hl : PairBound H) (ha : 0 < a) (z : α → ℝ) :
     mark S H (a^2) ≤ 76*a*(V S H a z+M S H a z) := by
   have hm := m_J h a z 2 1 1 (by decide)
   let b := fun i => m H a z i * J H (a^2) (m H a z) i
@@ -224,7 +225,7 @@ end
 noncomputable section
 namespace Greedy.Triple
 open Finset Real
-variable {α : Type} [DecidableEq α] {S : Finset α} {H : Family α} {a r : ℝ}
+variable {α : Type} [DecidableEq α] [Weights α] {S : Finset α} {H : Family α} {a r : ℝ}
 
 def Gamma : Obs α := fun S H a _ => G S H (a^2)
 
@@ -264,12 +265,12 @@ lemma G_flux (S : Finset α) (H : Family α) (a : ℝ) (z : α → ℝ) :
   unfold flux jump Gamma
   simp_rw [G_after]
   unfold G pJump
-  simp_rw [← mul_sub,← sum_sub_distrib,← mul_sum]
+  simp_rw [← mul_sub,← sum_sub_distrib,← mule,← mul_sum]
   congr 2
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ => sum_comm
+  rw [evcomm]
+  exact sum_congr rfl fun _ _ => evcomm
 
-lemma G_drift (h : UniformOn 3 S H) (hl : Linear H) (hr : 0 ≤ r) :
+lemma G_drift (h : UniformOn 3 S H) (hl : PairBound H) (hr : 0 ≤ r) :
     7*G S H r + r*(∑ i ∈ S, ∑ j ∈ S,pJump S H r i j) ≤
     -G S H r + 72*r*G S H r + 60*r*(r*∑ i ∈ S, ∑ j ∈ S, paths S H r i j) +
     2*mark S H r + 4*(r*(∑ i ∈ S, ∑ j ∈ S, paths S H r i j*bad S H r i j)) := by
@@ -300,7 +301,7 @@ lemma paths_total (h : UniformOn 3 S H) (a : ℝ) (z : α → ℝ) :
   rw [← mul_sum,← mul_sum] at he
   linarith only [he,hm]
 
-lemma drift_G (h : UniformOn 3 S H) (hl : Linear H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0) :
+lemma drift_G (h : UniformOn 3 S H) (hl : PairBound H) (c : α → ℝ) {t : ℝ} (ht : t ≤ 0) :
     Drift S H c t Gamma (-G S H ((exp t)^2)+4000*exp t*
       (V S H (exp t) (noise H c t)+M S H (exp t) (noise H c t))) := by
   refine ⟨_,G_D S H t,?_⟩
