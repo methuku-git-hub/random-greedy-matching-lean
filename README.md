@@ -27,7 +27,7 @@ $$
 and, for $D>e$,
 
 $$
-\mathbb P\!\left(U>K_k nD^{-1/(k-1)}\right)
+\mathbb{P}\left(U>K_k nD^{-1/(k-1)}\right)
 \le \frac{C_k}{\log\log D}.
 $$
 
