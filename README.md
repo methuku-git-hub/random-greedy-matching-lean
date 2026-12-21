@@ -42,7 +42,7 @@ theorem weighted (k : ℕ) (hk : 3 ≤ k) :
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧ Weighted k K C
 ```
 
-The three deductions each take `h : Weighted k K C` as their hypothesis. Taking `h` from `Greedy.weighted` proves all three with the same constants.
+Given `hk : 3 ≤ k`, take `K`, `C` and the proof `h : Weighted k K C` from `Greedy.weighted k hk`. Then `Greedy.mean hk h`, `Greedy.probability hk h` and `Greedy.codegree h` give the three deductions with the same constants.
 
 | Paper result | Lean proof | Deduction |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ In the corollary a support of multiplicity $m$ has weight $m/\Lambda$. At each s
 
 ## Reproduce the checks
 
-Lean 4.35.0 and the Mathlib revision are pinned. Run the following commands from the repository root.
+This repository contains the entire proof. The only direct library dependency is Mathlib. Lean 4.35.0 and the Mathlib revision are pinned. Run the following commands from the repository root.
 
 ```sh
 lake exe cache get

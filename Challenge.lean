@@ -115,7 +115,7 @@ theorem weighted (k : ℕ) (hk : 3 ≤ k) :
   sorry
 
 /-- Theorem 1.2 from 1.4, by taking all weights equal to one. -/
-theorem mean {k : ℕ} {K C : ℝ} (h : Weighted k K C)
+theorem mean {k : ℕ} {K C : ℝ} (_hk : 3 ≤ k) (h : Weighted k K C)
     (α : Type) [DecidableEq α] (S : Finset α) (H : Family α) (D : ℕ)
     (hd : 1 ≤ D) (hu : UniformOn k S H) (hl : Linear H)
     (reg : ∀ i ∈ S, (star H i).card = D) :
@@ -123,7 +123,7 @@ theorem mean {k : ℕ} {K C : ℝ} (h : Weighted k K C)
   sorry
 
 /-- Theorem 1.3 with the very same K, since 3 > exp 1. -/
-theorem probability {k : ℕ} {K C : ℝ} (h : Weighted k K C)
+theorem probability {k : ℕ} {K C : ℝ} (_hk : 3 ≤ k) (h : Weighted k K C)
     (α : Type) [DecidableEq α] (S : Finset α) (H : Family α) (D : ℕ)
     (hd : 3 ≤ D) (hu : UniformOn k S H) (hl : Linear H)
     (reg : ∀ i ∈ S, (star H i).card = D) :

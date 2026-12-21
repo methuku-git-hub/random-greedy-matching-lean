@@ -11,7 +11,7 @@ The source is the revised manuscript *On the number of uncovered vertices of a r
 
 ## Quantifiers and constants
 
-For each integer $k\ge3$, `Greedy.weighted` produces two positive real constants $K,C$ and a proof of `Weighted k K C`. It takes no theorem as a hypothesis. The constants precede the quantifiers over the vertex type, weights, sets and degree. The other three declarations take `Weighted k K C` explicitly. This makes each implication a separate check and preserves both constants.
+For each integer $k\ge3$, `Greedy.weighted` produces two positive real constants $K,C$ and a proof of `Weighted k K C`. It takes no theorem as a hypothesis. The constants precede the quantifiers over the vertex type, weights, sets and degree. All three deductions use this proof of `Weighted k K C` and preserve both constants. The signatures of `Greedy.mean` and `Greedy.probability` also require `3 ≤ k`, as in Theorems 1.2 and 1.3.
 
 The [Challenge](Challenge.lean) defines a finite hypergraph by a vertex set `S : Finset α` with $n=\#S$ and a finite set `H` of distinct edge supports. `UniformOn` requires each support to be a $k$-element subset of $S$. One may take $S$ to be all of `Fin n`. Weights are positive reals. Their extension to sets outside $H$ is immaterial and can be chosen to be one. The same applies to pair bounds outside $S$, since those codegrees are zero.
 
@@ -37,7 +37,7 @@ In the unweighted case, the first edge of a uniform ordering is uniform in $H$. 
 
 ## Adaptations of the proof
 
-The [earlier formalisation](https://github.com/methuku-git-hub/random-greedy-matching-lean/tree/7087c0bc0311947d705633358dd758bb32757fd9) proved the linear expectation theorem directly. The present development generalises its recursion, incidence estimates and potentials to weighted sums and adds upper tails. The previous name `Greedy.mean` now denotes the explicit deduction from the weighted statement.
+The proof starts with the weighted recursion in [Game](Greedy/Game.lean) and derives both bounds within this repository. The [metadata](formalization.yaml) records how the proof extends the earlier expectation argument.
 
 1. **Backward comparison.** Let $q=k-1$, $s=-\log D/q$ and $r=\exp(qt)$ for $s\le t\le0$. Give each available edge the rate $r\lambda_e$. On a fixed state, after treating smaller vertex sets by induction, the drift inequality for a barrier $F$ implies $(F-L_p)'\le w(H)r(F-L_p)$. Multiplication by $\exp(-w(H)r/q)$ and the terminal inequality give the comparison. This avoids constructing continuous-time random clocks.
 2. **Uniformity at least four.** A strict quadratic edge estimate controls the expectation. A higher moment bounds the jumps of the potential while the probability estimate is nontrivial. The finite comparison for a squared positive part gives the tail estimate.
