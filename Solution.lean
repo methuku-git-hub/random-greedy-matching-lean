@@ -8,7 +8,7 @@ public import Greedy.Triple
 namespace Greedy
 open Finset Real
 
-/-- Kang and Methuku, Theorem 1.4, both parts. The same constant K is
+/-- Kang, Lee and Methuku, Theorem 1.4, both parts. The same constant K is
 used in the expectation bound and the strict upper tail. -/
 theorem weighted (k : ℕ) (hk : 3 ≤ k) :
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧ Weighted k K C := by

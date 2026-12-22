@@ -1,6 +1,6 @@
 # On the number of uncovered vertices of a random greedy matching
 
-**Paper authors** — Dong Yeap Kang and Abhishek Methuku.
+**Paper authors** — Dong Yeap Kang, Yongjin Lee and Abhishek Methuku.
 
 This Lean 4 formalisation proves **Theorem 1.4** in full and derives **Theorems 1.2 and 1.3 and Corollary 1.5** from it. The [statements](Challenge.lean), [proofs](Solution.lean) and [comparison with the manuscript](STATEMENT_COMPARISON.md) use the numbering in the revised paper.
 

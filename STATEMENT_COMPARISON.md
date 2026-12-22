@@ -1,6 +1,6 @@
 # Statement and proof comparison
 
-The source is the revised manuscript *On the number of uncovered vertices of a random greedy matching* by Dong Yeap Kang and Abhishek Methuku. The source used for this comparison is a privately supplied manuscript. Its SHA-256 digest appears in [formalization.yaml](formalization.yaml). The preceding conjecture is 1.1. The labels and pages below refer to this version.
+The source is the revised manuscript *On the number of uncovered vertices of a random greedy matching* by Dong Yeap Kang, Yongjin Lee and Abhishek Methuku. The source used for this comparison is a privately supplied manuscript. Its SHA-256 digest appears in [formalization.yaml](formalization.yaml). The preceding conjecture is 1.1. The labels and pages below refer to this version.
 
 | Paper | Label | Page | [Lean declaration](Solution.lean) |
 | --- | --- | --- | --- |

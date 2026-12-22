@@ -7,7 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # On the number of uncovered vertices of a random greedy matching
 
-Dong Yeap Kang and Abhishek Methuku, Theorems 1.2, 1.3 and 1.4 and Corollary 1.5.
+Dong Yeap Kang, Yongjin Lee and Abhishek Methuku, Theorems 1.2, 1.3 and 1.4 and Corollary 1.5.
 
 The first target proves the weighted theorem with both conclusions. The other
 three accept its conclusion as a hypothesis so that a reader can check the
@@ -108,7 +108,7 @@ def MaxCodegree {α : Type} [DecidableEq α] (m : Finset α → ℕ) (S : Finset
   (∀ v i, i ≠ v → count m ((star H v).filter (i ∈ ·)) ≤ L) ∧
   (∃ v ∈ S, ∃ i ∈ S, i ≠ v ∧ count m ((star H v).filter (i ∈ ·)) = L)
 
-/-- Kang and Methuku, Theorem 1.4, both parts. The same constant K is
+/-- Kang, Lee and Methuku, Theorem 1.4, both parts. The same constant K is
 used in the expectation bound and the strict upper tail. -/
 theorem weighted (k : ℕ) (hk : 3 ≤ k) :
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧ Weighted k K C := by

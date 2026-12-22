@@ -2,7 +2,7 @@ version: "v0.4"
 project:
   name: "On the number of uncovered vertices of a random greedy matching"
   description: |-
-    We formalise Theorem 1.4 of Dong Yeap Kang and Abhishek Methuku and deduce Theorems 1.2 and 1.3 and Corollary 1.5. Fix $k\ge3$. Give the edges of a $k$-uniform hypergraph on $n$ vertices positive real weights, with total weight $D\ge1$ through each vertex and at most one through each pair of distinct vertices. At each step choose an available edge with probability proportional to its weight, add it to the matching and discard all edges meeting it.
+    We formalise Theorem 1.4 of Dong Yeap Kang, Yongjin Lee and Abhishek Methuku and deduce Theorems 1.2 and 1.3 and Corollary 1.5. Fix $k\ge3$. Give the edges of a $k$-uniform hypergraph on $n$ vertices positive real weights, with total weight $D\ge1$ through each vertex and at most one through each pair of distinct vertices. At each step choose an available edge with probability proportional to its weight, add it to the matching and discard all edges meeting it.
 
     If $U$ is the number of vertices left uncovered, then $\mathbb E U\le K_k nD^{-1/(k-1)}$. For $D>e$, the probability that $U>K_k nD^{-1/(k-1)}$ is at most $C_k/\log\log D$. The constants depend only on $k$.
 
@@ -17,7 +17,7 @@ sources:
   - title: "On the number of uncovered vertices of a random greedy matching"
     type: "paper"
     relationship: "formalizes"
-    authors: ["Dong Yeap Kang", "Abhishek Methuku"]
+    authors: ["Dong Yeap Kang", "Yongjin Lee", "Abhishek Methuku"]
     location: "Revised manuscript, Theorems 1.2 and 1.3 on page 2 and Theorem 1.4 and Corollary 1.5 on page 3"
     note: >-
       The privately supplied TeX source has SHA-256
